@@ -1,0 +1,885 @@
+views:
+  - title: Enyaq
+    path: enyaq
+    icon: mdi:car-electric
+    type: panel
+    background: '#111111'
+    cards:
+      - type: custom:mod-card
+        card_mod:
+          style: |
+            ha-card {
+              width: 80%;
+              max-width: 1600px;
+              margin: 0 auto;
+              padding: 0;
+              background: transparent;
+              border: none;
+              box-shadow: none;
+              box-sizing: border-box;
+              --primary-text-color: #eafff2;
+              --secondary-text-color: #c6dbd0;
+              --ha-card-header-color: #eafff2;
+              --primary-color: #48df96;
+              --state-icon-color: #48df96;
+              --paper-item-icon-color: #48df96;
+            }
+            @media (max-width: 1500px) {
+              ha-card { width: 96%; max-width: none; }
+            }
+            @media (max-width: 700px) {
+              ha-card { width: 100%; }
+            }
+        card:
+          type: vertical-stack
+          cards:
+            - type: custom:button-card
+              show_icon: false
+              show_name: false
+              show_state: false
+              tap_action:
+                action: none
+              triggers_update:
+                - sensor.enyaq_battery_state_of_charge
+                - sensor.enyaq_electric_range
+                - sensor.enyaq_charging_state
+              custom_fields:
+                content: |
+                  [[[
+                    const get = id => {
+                      const value = states[id]?.state;
+                      return !value || ['unknown', 'unavailable'].includes(value) ? '—' : value;
+                    };
+                    const battery = get('sensor.enyaq_battery_state_of_charge');
+                    const range = get('sensor.enyaq_electric_range');
+                    const batteryValue = Number(battery);
+                    const batteryValid = battery !== '—' && Number.isFinite(batteryValue);
+                    const batteryPct = batteryValid ? Math.max(0, Math.min(100, batteryValue)) : null;
+                    const batteryColor = batteryPct === null
+                      ? '#879a92'
+                      : batteryPct < 10
+                        ? '#f44336'
+                        : batteryPct <= 20
+                          ? '#ff9800'
+                          : '#43e38e';
+                    const batteryIcon = batteryPct === null
+                      ? 'mdi:battery-unknown'
+                      : batteryPct <= 0
+                        ? 'mdi:battery-outline'
+                        : batteryPct >= 100
+                          ? 'mdi:battery'
+                          : `mdi:battery-${Math.max(10, Math.min(90, Math.ceil(batteryPct / 10) * 10))}`;
+                    const batteryText = batteryPct === null
+                      ? '—'
+                      : `${new Intl.NumberFormat('nl-NL', { maximumFractionDigits: 0 }).format(batteryPct)}%`;
+                    const rawCharge = get('sensor.enyaq_charging_state');
+                    const labels = {
+                      connect_cable: 'Sluit laadkabel aan',
+                      ready_for_charging: 'Gereed om te laden',
+                      charging: 'Aan het laden',
+                      charging_finished: 'Laden voltooid',
+                      charging_interrupted: 'Laden onderbroken',
+                      conserving: 'Accu op peil',
+                      not_charging: 'Niet aan het laden'
+                    };
+                    const charge = labels[rawCharge] || rawCharge;
+                    return `
+                      <div class="enyaq-hero">
+                        <div>
+                          <div class="enyaq-brand">
+                            <img src="/local/enyaq/skoda-logo.webp" alt="ŠKODA">
+                          </div>
+                          <div class="enyaq-name">IJsbeer</div>
+                          <div class="enyaq-subtitle">Enyaq iV 80</div>
+                        </div>
+                        <div class="enyaq-hero-right">
+                          <div class="enyaq-stats">
+                            <div class="enyaq-battery">
+                              <div class="enyaq-battery-reading">
+                                <ha-icon class="enyaq-battery-icon" icon="${batteryIcon}" style="color:${batteryColor}"></ha-icon>
+                                <div class="enyaq-battery-details">
+                                  <div class="enyaq-value">${batteryText}</div>
+                                  <div class="enyaq-label">Accu</div>
+                                  <div class="enyaq-battery-track">
+                                    <div class="enyaq-battery-fill" style="width:${batteryPct ?? 0}%;background:${batteryColor}"></div>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                            <div class="enyaq-divider"></div>
+                            <div>
+                              <div class="enyaq-value">${range === '—' ? '—' : range + ' km'}</div>
+                              <div class="enyaq-label">Actieradius</div>
+                            </div>
+                          </div>
+                          <div class="enyaq-charge">
+                            <ha-icon icon="mdi:power-plug"></ha-icon>
+                            <span>${charge}</span>
+                          </div>
+                        </div>
+                      </div>`;
+                  ]]]
+              styles:
+                card:
+                  - height: clamp(220px, 21vw, 340px)
+                  - padding: 0
+                  - overflow: hidden
+                  - border: 1px solid
+                  - border-radius: 20px
+                  - background: >-
+                      linear-gradient(90deg, rgba(3,18,15,.55),
+                      rgba(3,18,15,.05)),
+                      url('/local/enyaq/EnyaqiV_ArcticSilver.jpeg') center /
+                      cover, linear-gradient(110deg, #071e19, #0c4934 60%,
+                      #09271f)
+                grid:
+                  - grid-template-areas: '"content"'
+                  - grid-template-columns: 1fr
+                  - grid-template-rows: 1fr
+                custom_fields:
+                  content:
+                    - width: 100%
+                    - height: 100%
+                    - display: block
+              extra_styles: |
+                .enyaq-hero {
+                  width: 100%;
+                  height: 100%;
+                  box-sizing: border-box;
+                  display: grid;
+                  grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+                  align-items: center;
+                  gap: 24px;
+                  padding: 24px 3%;
+                  color: #fff;
+                }
+                .enyaq-brand img {
+                  display: block;
+                  width: 105px;
+                  height: 80px;
+                  object-fit: contain;
+                  object-position: left center;
+                }
+                .enyaq-name {
+                  margin-top: 20px;
+                  font-size: clamp(28px, 3vw, 44px);
+                  font-weight: 750;
+                  text-align: left;
+                }
+                .enyaq-subtitle, .enyaq-label {
+                  color: #c6dbd0;
+                  font-size: 13px;
+                }
+                .enyaq-subtitle {
+                  margin-top: 8px;
+                  text-align: left;
+                }
+                .enyaq-hero-right {
+                  display: grid;
+                  grid-template-rows: minmax(82px, auto) minmax(62px, auto);
+                  align-content: center;
+                  gap: 10px;
+                  min-width: 0;
+                }
+                .enyaq-stats, .enyaq-charge {
+                  box-sizing: border-box;
+                  min-width: 0;
+                  border: 1px solid #12533c;
+                  border-radius: 14px;
+                  background: rgba(0, 21, 17, .78);
+                }
+                .enyaq-stats {
+                  display: grid;
+                  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
+                  align-items: center;
+                  gap: 12px;
+                  padding: 12px 16px;
+                }
+                .enyaq-battery-reading {
+                  display: flex;
+                  align-items: center;
+                  gap: 5px;
+                }
+                .enyaq-battery-details {
+                  flex: 1;
+                  min-width: 0;
+                }
+                .enyaq-battery-icon {
+                  flex: 0 0 24px;
+                  width: 24px;
+                  height: 24px;
+                  --mdc-icon-size: 24px;
+                  color: #48df96;
+                }
+                .enyaq-battery-track {
+                  width: 100%;
+                  height: 6px;
+                  margin-top: 8px;
+                  overflow: hidden;
+                  border-radius: 6px;
+                  background: #173c31;
+                }
+                .enyaq-battery-fill {
+                  height: 100%;
+                  border-radius: inherit;
+                  transition: width .3s ease;
+                }
+                .enyaq-value {
+                  color: #fff;
+                  font-size: clamp(18px, 1.45vw, 23px);
+                  line-height: 1.1;
+                  font-weight: 750;
+                  white-space: nowrap;
+                }
+                .enyaq-divider {
+                  width: 1px;
+                  height: 70%;
+                  background: #44685c;
+                }
+                .enyaq-charge {
+                  display: flex;
+                  align-items: center;
+                  gap: 10px;
+                  padding: 12px 16px;
+                  color: #fff;
+                  font-weight: 650;
+                  overflow: hidden;
+                }
+                .enyaq-charge ha-icon {
+                  display: block;
+                  flex: 0 0 24px;
+                  width: 24px;
+                  height: 24px;
+                  --mdc-icon-size: 24px;
+                  color: #48df96;
+                }
+                @media (max-width: 700px) {
+                  ha-card { height: 360px !important; min-height: 360px !important; }
+                  .enyaq-hero {
+                    grid-template-columns: minmax(0, 1fr);
+                    grid-template-rows: auto auto;
+                    align-content: space-between;
+                    gap: 16px;
+                    padding: 20px;
+                  }
+                  .enyaq-hero-right {
+                    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                    grid-template-rows: auto;
+                  }
+                }
+            - type: heading
+              heading: Laden
+              icon: mdi:ev-station
+              card_mod:
+                style: |
+                  :host {
+                    display: block;
+                    margin: 8px 0;
+                    padding: 8px 14px;
+                    border: 1px solid #276b4c;
+                    border-radius: 12px;
+                    background: linear-gradient(110deg, #103c2c, #17513b);
+                    --primary-text-color: #eafff2;
+                    --ha-card-header-color: #eafff2;
+                    --state-icon-color: #48df96;
+                  }
+                  ha-card { background: transparent; box-shadow: none; }
+            - type: grid
+              columns: 6
+              square: false
+              card_mod:
+                style: >
+                  #root { grid-template-columns: repeat(6, minmax(0, 1fr))
+                  !important; }
+
+                  @media (max-width: 900px) {
+                    #root { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+                  }
+
+                  @media (max-width: 600px) {
+                    #root { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+                  }
+              cards:
+                - type: tile
+                  entity: switch.enyaq_laden
+                  name: Laden
+                  icon: mdi:lightning-bolt
+                  features:
+                    - type: toggle
+                  card_mod:
+                    style: |
+                      ha-card {
+                        background: linear-gradient(145deg, #071e19, #061310);
+                        border: 1px solid #174c3f;
+                        border-radius: 17px;
+                        color: #eafff2;
+                        --primary-text-color: #eafff2;
+                        --secondary-text-color: #c6dbd0;
+                        --ha-card-header-color: #eafff2;
+                        --primary-color: #48df96;
+                        --state-icon-color: #48df96;
+                        --paper-item-icon-color: #48df96;
+                        --tile-color: #48df96;
+                      }
+                - type: tile
+                  entity: number.enyaq_laadlimiet
+                  name: Laadlimiet
+                  icon: mdi:battery-charging
+                  features:
+                    - type: numeric-input
+                      style: slider
+                  card_mod:
+                    style: |
+                      ha-card {
+                        background: linear-gradient(145deg, #071e19, #061310);
+                        border: 1px solid #174c3f;
+                        border-radius: 17px;
+                        color: #eafff2;
+                        --primary-text-color: #eafff2;
+                        --secondary-text-color: #c6dbd0;
+                        --ha-card-header-color: #eafff2;
+                        --primary-color: #48df96;
+                        --state-icon-color: #48df96;
+                        --paper-item-icon-color: #48df96;
+                        --tile-color: #48df96;
+                      }
+                - type: tile
+                  entity: sensor.enyaq_charge_type
+                  name: Laadtype
+                  icon: mdi:power-plug
+                  card_mod:
+                    style: |
+                      ha-card {
+                        background: linear-gradient(145deg, #071e19, #061310);
+                        border: 1px solid #174c3f;
+                        border-radius: 17px;
+                        color: #eafff2;
+                        --primary-text-color: #eafff2;
+                        --secondary-text-color: #c6dbd0;
+                        --ha-card-header-color: #eafff2;
+                        --primary-color: #48df96;
+                        --state-icon-color: #48df96;
+                        --paper-item-icon-color: #48df96;
+                        --tile-color: #48df96;
+                      }
+                - type: tile
+                  entity: sensor.enyaq_charging_power
+                  name: Laadvermogen
+                  icon: mdi:lightning-bolt
+                  card_mod:
+                    style: |
+                      ha-card {
+                        background: linear-gradient(145deg, #071e19, #061310);
+                        border: 1px solid #174c3f;
+                        border-radius: 17px;
+                        color: #eafff2;
+                        --primary-text-color: #eafff2;
+                        --secondary-text-color: #c6dbd0;
+                        --ha-card-header-color: #eafff2;
+                        --primary-color: #48df96;
+                        --state-icon-color: #48df96;
+                        --paper-item-icon-color: #48df96;
+                        --tile-color: #48df96;
+                      }
+                - type: tile
+                  entity: sensor.enyaq_time_to_full_charge
+                  name: Tijd tot vol
+                  icon: mdi:timer-outline
+                  card_mod:
+                    style: |
+                      ha-card {
+                        background: linear-gradient(145deg, #071e19, #061310);
+                        border: 1px solid #174c3f;
+                        border-radius: 17px;
+                        color: #eafff2;
+                        --primary-text-color: #eafff2;
+                        --secondary-text-color: #c6dbd0;
+                        --ha-card-header-color: #eafff2;
+                        --primary-color: #48df96;
+                        --state-icon-color: #48df96;
+                        --paper-item-icon-color: #48df96;
+                        --tile-color: #48df96;
+                      }
+                - type: tile
+                  entity: binary_sensor.enyaq_oplaadkabel
+                  name: Oplaadkabel
+                  icon: mdi:ev-plug-type2
+                  card_mod:
+                    style: |
+                      ha-card {
+                        background: linear-gradient(145deg, #071e19, #061310);
+                        border: 1px solid #174c3f;
+                        border-radius: 17px;
+                        color: #eafff2;
+                        --primary-text-color: #eafff2;
+                        --secondary-text-color: #c6dbd0;
+                        --ha-card-header-color: #eafff2;
+                        --primary-color: #48df96;
+                        --state-icon-color: #48df96;
+                        --paper-item-icon-color: #48df96;
+                        --tile-color: #48df96;
+                      }
+            - type: grid
+              columns: 3
+              square: false
+              card_mod:
+                style: |
+                  #root {
+                    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+                    grid-auto-rows: 600px !important;
+                    align-items: stretch !important;
+                  }
+                  @media (max-width: 900px) {
+                    #root {
+                      grid-template-columns: minmax(0, 1fr) !important;
+                      grid-auto-rows: 600px !important;
+                    }
+                  }
+              cards:
+                - type: custom:mod-card
+                  card_mod:
+                    style: |
+                      ha-card {
+                        height: 600px !important;
+                        min-height: 600px !important;
+                        max-height: 600px !important;
+                        padding: 6px;
+                        box-sizing: border-box;
+                        overflow: hidden;
+                        background: linear-gradient(145deg, #071e19, #061310);
+                        border: 1px solid #174c3f;
+                        border-radius: 17px;
+                        color: #eafff2;
+                        --primary-text-color: #eafff2;
+                        --secondary-text-color: #c6dbd0;
+                        --primary-color: #48df96;
+                        --state-icon-color: #48df96;
+                      }
+                  card:
+                    type: vertical-stack
+                    cards:
+                      - type: heading
+                        heading: Klimaatregeling
+                        icon: mdi:air-conditioner
+                        card_mod:
+                          style: >
+                            :host {
+                              display: block;
+                              margin: 4px 0 8px;
+                              padding: 8px 14px;
+                              border: 1px solid #276b4c;
+                              border-radius: 12px;
+                              background: linear-gradient(110deg, #103c2c, #17513b);
+                              --primary-text-color: #eafff2;
+                              --ha-card-header-color: #eafff2;
+                              --state-icon-color: #32b878;
+                            }
+
+                            ha-card { background: transparent; box-shadow: none;
+                            }
+                      - type: thermostat
+                        entity: climate.enyaq_airco
+                        name: Interieurtemperatuur
+                        card_mod:
+                          style: |
+                            ha-card {
+                              background: transparent !important;
+                              border: 0 !important;
+                              box-shadow: none !important;
+                              color: #eafff2 !important;
+                              --primary-text-color: #eafff2;
+                              --secondary-text-color: #c6dbd0;
+                              --primary-color: #48df96;
+                              --state-icon-color: #48df96;
+                            }
+                      - type: custom:button-card
+                        entity: climate.enyaq_airco
+                        name: Airco
+                        icon: mdi:air-conditioner
+                        show_state: false
+                        show_label: true
+                        label: |
+                          [[[
+                            if (!entity || ['unknown', 'unavailable'].includes(entity.state)) return 'Onbekend';
+                            return entity.state === 'off' ? 'Uitgeschakeld' : 'Ingeschakeld';
+                          ]]]
+                        tap_action:
+                          action: call-service
+                          service: climate.set_hvac_mode
+                          service_data:
+                            entity_id: climate.enyaq_airco
+                            hvac_mode: >
+                              [[[ return entity.state === 'off' ? 'heat_cool' :
+                              'off'; ]]]
+                        triggers_update:
+                          - climate.enyaq_airco
+                        custom_fields:
+                          toggle: |
+                            [[[
+                              const on = entity && entity.state !== 'off' &&
+                                !['unknown', 'unavailable'].includes(entity.state);
+                              return `<div style="width:42px;height:24px;border-radius:20px;background:${on ? '#48df96' : '#3c554b'};padding:3px;box-sizing:border-box;display:flex;justify-content:${on ? 'flex-end' : 'flex-start'};align-items:center"><div style="width:18px;height:18px;background:${on ? '#063023' : '#e3ede7'};border-radius:50%"></div></div>`;
+                            ]]]
+                        styles:
+                          card:
+                            - height: 64px
+                            - padding: 10px 14px
+                            - background: transparent
+                            - border: 1px solid
+                            - border-radius: 14px
+                            - box-shadow: none
+                            - color: '#eafff2'
+                          grid:
+                            - grid-template-areas: '"i n toggle" "i l toggle"'
+                            - grid-template-columns: 28px minmax(0, 1fr) 46px
+                            - grid-template-rows: 1fr 1fr
+                            - column-gap: 10px
+                          icon:
+                            - width: 22px
+                            - color: '#48df96'
+                          name:
+                            - justify-self: start
+                            - align-self: end
+                            - color: '#eafff2'
+                            - font-size: 13px
+                            - font-weight: 600
+                          label:
+                            - justify-self: start
+                            - align-self: start
+                            - color: '#c6dbd0'
+                            - font-size: 11px
+                          custom_fields:
+                            toggle:
+                              - justify-self: end
+                              - align-self: center
+                      - type: tile
+                        entity: sensor.enyaq_air_conditioning_remaining_time
+                        name: Resterende tijd airco
+                        icon: mdi:timer-outline
+                        card_mod:
+                          style: |
+                            ha-card {
+                              background: linear-gradient(145deg, #071e19, #061310);
+                              border: 1px solid #174c3f;
+                              border-radius: 17px;
+                              color: #eafff2;
+                              --primary-text-color: #eafff2;
+                              --secondary-text-color: #c6dbd0;
+                              --ha-card-header-color: #eafff2;
+                              --primary-color: #48df96;
+                              --state-icon-color: #48df96;
+                              --paper-item-icon-color: #48df96;
+                              --tile-color: #48df96;
+                            }
+                - type: custom:mod-card
+                  card_mod:
+                    style: |
+                      ha-card {
+                        height: 600px !important;
+                        min-height: 600px !important;
+                        max-height: 600px !important;
+                        padding: 6px;
+                        box-sizing: border-box;
+                        overflow: hidden;
+                        background: linear-gradient(145deg, #071e19, #061310);
+                        border: 1px solid #174c3f;
+                        border-radius: 17px;
+                        color: #eafff2;
+                        --primary-text-color: #eafff2;
+                        --secondary-text-color: #c6dbd0;
+                      }
+                  card:
+                    type: vertical-stack
+                    cards:
+                      - type: heading
+                        heading: Deuren, ramen en carrosserie
+                        icon: mdi:car-door
+                        card_mod:
+                          style: >
+                            :host {
+                              display: block;
+                              margin: 4px 0 8px;
+                              padding: 8px 14px;
+                              border: 1px solid #276b4c;
+                              border-radius: 12px;
+                              background: linear-gradient(110deg, #103c2c, #17513b);
+                              --primary-text-color: #eafff2;
+                              --ha-card-header-color: #eafff2;
+                              --state-icon-color: #32b878;
+                            }
+
+                            ha-card { background: transparent; box-shadow: none;
+                            }
+                      - type: custom:button-card
+                        show_icon: false
+                        show_name: false
+                        show_state: false
+                        tap_action:
+                          action: none
+                        triggers_update:
+                          - binary_sensor.enyaq_deuren
+                          - binary_sensor.enyaq_ramen
+                          - binary_sensor.enyaq_motorkap
+                          - binary_sensor.enyaq_kofferbak
+                          - binary_sensor.enyaq_slot
+                          - binary_sensor.enyaq_lichten
+                          - binary_sensor.enyaq_schuifdak
+                        custom_fields:
+                          panel: |
+                            [[[
+                              const state = id => states[id]?.state ?? 'unavailable';
+                              const status = (icon, label, id, onText, offText, onIsGood = false) => {
+                                const value = state(id);
+                                const known = value === 'on' || value === 'off';
+                                const good = known && ((value === 'on') === onIsGood);
+                                const color = !known ? '#91a19e' : good ? '#48df96' : '#ff646c';
+                                const text = !known ? 'Onbekend' : value === 'on' ? onText : offText;
+                                return `<div class="body-status">
+                                  <ha-icon icon="${icon}"></ha-icon>
+                                  <span class="body-label">${label}</span>
+                                  <span class="body-value" style="color:${color}">${text}</span>
+                                </div>`;
+                              };
+                              return `
+                                <div class="body-layout">
+                                  <div class="body-top">
+                                    ${status('mdi:car-wrench', 'Motorkap', 'binary_sensor.enyaq_motorkap', 'Open', 'Dicht')}
+                                  </div>
+                                  <div class="body-left">
+                                    ${status('mdi:car-door', 'Deuren', 'binary_sensor.enyaq_deuren', 'Open', 'Dicht')}
+                                    ${status('mdi:window-closed-variant', 'Ramen', 'binary_sensor.enyaq_ramen', 'Open', 'Dicht')}
+                                  </div>
+                                  <div class="body-car">
+                                    <img src="/local/enyaq/EnyaqiV_topview.png" alt="Bovenaanzicht Enyaq">
+                                    <div class="body-lock">
+                                      ${status('mdi:car-key', 'Slot', 'binary_sensor.enyaq_slot', 'Ontgrendeld', 'Vergrendeld')}
+                                    </div>
+                                  </div>
+                                  <div class="body-right">
+                                    ${status('mdi:car-convertible', 'Schuifdak', 'binary_sensor.enyaq_schuifdak', 'Open', 'Dicht')}
+                                    ${status('mdi:car-light-dimmed', 'Lichten', 'binary_sensor.enyaq_lichten', 'Aan', 'Uit', true)}
+                                  </div>
+                                  <div class="body-bottom">
+                                    ${status('mdi:car-back', 'Kofferbak', 'binary_sensor.enyaq_kofferbak', 'Open', 'Dicht')}
+                                  </div>
+                                </div>`;
+                            ]]]
+                        styles:
+                          card:
+                            - height: 520px
+                            - padding: 10px
+                            - background: transparent
+                            - border: 0
+                            - box-shadow: none
+                            - color: '#eafff2'
+                            - overflow: hidden
+                          grid:
+                            - grid-template-areas: '"panel"'
+                            - grid-template-columns: 1fr
+                            - grid-template-rows: 1fr
+                          custom_fields:
+                            panel:
+                              - width: 100%
+                              - height: 100%
+                        extra_styles: |
+                          #container, #custom_fields, #custom_fields > div {
+                            display: block !important;
+                            width: 100% !important;
+                            height: 100% !important;
+                            min-width: 0 !important;
+                          }
+                          .body-layout {
+                            width: 100%;
+                            height: 100%;
+                            display: grid;
+                            grid-template-columns: minmax(0, 1fr) minmax(80px, 1.1fr) minmax(0, 1fr);
+                            grid-template-rows: 54px minmax(0, 1fr) 64px;
+                            gap: 8px;
+                            box-sizing: border-box;
+                          }
+                          .body-top {
+                            grid-column: 2;
+                            grid-row: 1;
+                            transform: translateY(62px);
+                            z-index: 2;
+                          }
+                          .body-left {
+                            grid-column: 1;
+                            grid-row: 2;
+                            display: flex;
+                            flex-direction: column;
+                            gap: 8px;
+                            min-width: 0;
+                          }
+                          .body-car {
+                            position: relative;
+                            grid-column: 2;
+                            grid-row: 2;
+                            min-width: 0;
+                            min-height: 0;
+                            overflow: hidden;
+                            border-radius: 12px;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                          }
+                          .body-car img {
+                            display: block;
+                            width: 165%;
+                            height: 165%;
+                            object-fit: contain;
+                            object-position: center;
+                          }
+                          .body-right {
+                            grid-column: 3;
+                            grid-row: 2;
+                            display: flex;
+                            flex-direction: column;
+                            gap: 8px;
+                            min-width: 0;
+                          }
+                          .body-bottom { grid-column: 2; grid-row: 3; }
+                          .body-bottom .body-status { min-height: 64px; }
+                          .body-status {
+                            min-width: 0;
+                            min-height: 54px;
+                            flex: 1;
+                            display: flex;
+                            flex-direction: column;
+                            align-items: center;
+                            justify-content: center;
+                            gap: 3px;
+                            padding: 5px;
+                            box-sizing: border-box;
+                            border: 1px solid #12533c;
+                            border-radius: 12px;
+                            background: rgba(0, 21, 17, .72);
+                            text-align: center;
+                            overflow: hidden;
+                          }
+                          .body-status ha-icon {
+                            display: block;
+                            width: 20px;
+                            height: 20px;
+                            --mdc-icon-size: 20px;
+                            color: #48df96;
+                          }
+                          .body-label {
+                            max-width: 100%;
+                            color: #eafff2;
+                            font-size: 11px;
+                            line-height: 1.15;
+                            overflow-wrap: anywhere;
+                          }
+                          .body-value {
+                            max-width: 100%;
+                            font-size: 10px;
+                            line-height: 1.15;
+                            font-weight: 650;
+                            overflow-wrap: anywhere;
+                          }
+                          .body-lock {
+                            position: absolute;
+                            left: 50%;
+                            bottom: 8px;
+                            width: 90%;
+                            transform: translateX(-50%);
+                          }
+                          .body-lock .body-status {
+                            min-height: 44px;
+                            flex-direction: row;
+                            gap: 5px;
+                            padding: 4px;
+                          }
+                          .body-lock .body-status ha-icon {
+                            flex: 0 0 18px;
+                            width: 18px;
+                            height: 18px;
+                            --mdc-icon-size: 18px;
+                          }
+                          .body-lock .body-label, .body-lock .body-value {
+                            font-size: 9px;
+                          }
+                          @media (max-width: 600px) {
+                            .body-layout {
+                              grid-template-columns: minmax(0, 1fr) minmax(72px, .9fr) minmax(0, 1fr);
+                              gap: 5px;
+                            }
+                            .body-top { transform: translateY(59px); }
+                            .body-status { padding: 3px; }
+                            .body-label { font-size: 10px; }
+                          }
+                - type: custom:mod-card
+                  card_mod:
+                    style: |
+                      ha-card {
+                        height: 600px !important;
+                        min-height: 600px !important;
+                        max-height: 600px !important;
+                        padding: 6px;
+                        box-sizing: border-box;
+                        overflow: hidden;
+                        background: linear-gradient(145deg, #071e19, #061310);
+                        border: 1px solid #174c3f;
+                        border-radius: 17px;
+                        color: #eafff2;
+                        --primary-text-color: #eafff2;
+                        --secondary-text-color: #c6dbd0;
+                      }
+                  card:
+                    type: vertical-stack
+                    cards:
+                      - type: heading
+                        heading: Voertuig- en laadgegevens
+                        icon: mdi:car-info
+                        card_mod:
+                          style: >
+                            :host {
+                              display: block;
+                              margin: 4px 0 8px;
+                              padding: 8px 14px;
+                              border: 1px solid #276b4c;
+                              border-radius: 12px;
+                              background: linear-gradient(110deg, #103c2c, #17513b);
+                              --primary-text-color: #eafff2;
+                              --ha-card-header-color: #eafff2;
+                              --state-icon-color: #32b878;
+                            }
+
+                            ha-card { background: transparent; box-shadow: none;
+                            }
+                      - type: entities
+                        entities:
+                          - entity: sensor.enyaq_mileage
+                            name: Kilometerstand
+                          - entity: binary_sensor.enyaq_airco
+                            name: Airco
+                          - entity: sensor.enyaq_battery_state_of_charge
+                            name: Laadniveau batterij
+                          - entity: sensor.enyaq_electric_range
+                            name: Elektrisch bereik
+                          - entity: sensor.enyaq_charging_state
+                            name: Laadstatus
+                          - entity: sensor.enyaq_charge_type
+                            name: Laadtype
+                          - entity: sensor.enyaq_charging_power
+                            name: Laadvermogen
+                          - entity: sensor.enyaq_time_to_full_charge
+                            name: Tijd tot volledig geladen
+                          - entity: binary_sensor.enyaq_oplaadkabel
+                            name: Oplaadkabel
+                        card_mod:
+                          style: |
+                            ha-card {
+                              background: linear-gradient(145deg, #071e19, #061310);
+                              border: 1px solid #174c3f;
+                              border-radius: 17px;
+                              color: #eafff2;
+                              --primary-text-color: #eafff2;
+                              --secondary-text-color: #c6dbd0;
+                              --ha-card-header-color: #eafff2;
+                              --primary-color: #48df96;
+                              --state-icon-color: #48df96;
+                              --paper-item-icon-color: #48df96;
+                              --tile-color: #48df96;
+                            }
